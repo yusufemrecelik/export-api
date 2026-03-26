@@ -1,0 +1,13 @@
+# Binaries
+export-api
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Mac OS
+.DS_Store
+
+# Go workspaces
+go.work
