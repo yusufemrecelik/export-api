@@ -1,64 +1,36 @@
 package main
 
 import (
-	database "export-api/Database"
-	"export-api/models"
-	"fmt"
+	"export-api/database"
+	"export-api/internal/handler"
+	"export-api/internal/repository"
+	"export-api/internal/service"
 	"log"
 
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 func main() {
-
-	fmt.Println("Ihracat Api Sistemi Baslatiliyor")
+	if err := godotenv.Load(); err != nil {
+		log.Println("Uyarı: .env dosyası bulunamadı, sistem değişkenleri kullanılacak.")
+	}
 
 	database.Connect()
 	database.Migrate()
 
-	router := gin.Default()
+	shipmentRepo := repository.NewShipmentRepository()
 
-	router.GET("/api/health", func(c *gin.Context) {
+	shipmentService := service.NewShipmentService(shipmentRepo)
 
-		c.JSON(200, gin.H{
-			"status":  "success",
-			"message": "Ihracat api sistemi calisiyor",
-		})
+	shipmentHandler := handler.NewShipmentHandler(shipmentService)
 
-	})
+	r := gin.Default()
 
-	router.POST("/api/Shipment", func(ctx *gin.Context) {
+	r.POST("/shipments", shipmentHandler.CreateShipment)
+	r.GET("/shipments/:id", shipmentHandler.GetShipmentByID)
+	r.GET("/shipments", shipmentHandler.GetAllShipments)
 
-		var Shipm models.Shipment
-		err := ctx.ShouldBindJSON(&Shipm)
-		if err != nil {
-			ctx.JSON(400, gin.H{"error": err.Error()})
-			return
-		}
-
-		sqlStatement := `
-	insert into shipments ( product_name, weight_kg, destination_country, transport_mode, status)
-	values ($1, $2, $3, $4, $5)
-	returning id
-	`
-		var Newid int
-
-		err = database.DB.QueryRow(sqlStatement, Shipm.ProductName, Shipm.Weight_KG, Shipm.DestinationCountry, Shipm.TransportMode, Shipm.Status).Scan(&Newid)
-
-		if err != nil {
-			log.Printf("veritabani hatasi: %v ", err)
-			ctx.JSON(500, gin.H{"error": "Veritabanına kaydedilirken bir sorun oluştu"})
-			return
-		}
-		ctx.JSON(201, gin.H{
-			"status":      "success",
-			"message":     "İhracat sevkiyatı başarıyla kaydedildi!",
-			"shipment_id": Newid,
-		})
-
-	})
-	fmt.Println("Sunucu 8080 portunda dinleniyor")
-
-	router.Run(":8080")
-
+	log.Println("Sunucu 8080 portunda çalışmaya başlıyor... 🚀")
+	r.Run(":8080")
 }

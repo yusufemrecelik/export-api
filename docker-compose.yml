@@ -1,20 +1,13 @@
 version: '3.8'
 
 services:
- db:
-  image: postgres:15-alpine
-  container_name: export_db
-  environment:
-   POSTGRES_USER: admin
-   POSTGRES_PASSWORD: secretpassword
-   POSTGRES_DB: export_db
-  ports:
-   - "5432:5432"
-  volumes:
-   - pgdata:/var/lib/postgresql/data
-
-volumes:
- pgdata:
-
-
-
+  db:
+    image: postgres:15-alpine
+    container_name: export_db_container
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: gizlisifre
+      POSTGRES_DB: export_db
+    ports:
+      - "5432:5432"
+    restart: always
